@@ -3,7 +3,8 @@
   "private": true,
   "description": "Beamtrace Cursor plugin and MCP Registry metadata",
   "scripts": {
-    "validate": "node scripts/validate-template.mjs",
+    "start": "node stdio-server/index.mjs",
+    "validate": "node scripts/validate-template.mjs && node scripts/smoke-stdio.mjs",
     "release": "node scripts/publish.mjs",
     "prepare": "lefthook install || true",
     "registry:validate": "mcp-publisher validate",

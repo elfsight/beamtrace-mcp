@@ -2,7 +2,7 @@
 
 Cursor plugin that connects to Beamtrace's remote MCP for read-only AI visibility insights.
 
-Also includes [`server.json`](./server.json) for the [MCP Registry](https://modelcontextprotocol.io/registry/about) (remote-only — no npm stub).
+Also includes [`server.json`](./server.json) for the [MCP Registry](https://modelcontextprotocol.io/registry/about) (remote-only) and a stdio introspection shim for catalog Docker builds.
 
 ## What's included
 
@@ -18,6 +18,15 @@ Also includes [`server.json`](./server.json) for the [MCP Registry](https://mode
 | `list_prompts` | Prompt-level metrics and coverage gaps |
 | `list_competitors` | Visibility leaderboard |
 | `list_improvements` | Prioritized content improvements |
+
+## Stdio catalog image
+
+The product MCP is remote (`https://beamtrace.com/api/mcp`). This repo also ships a stdio shim that lists the same five tools so a Docker image can start and answer introspection (`initialize` / `tools/list`). The shim does not call Beamtrace APIs.
+
+```bash
+docker build -t beamtrace-mcp .
+docker run -i --rm beamtrace-mcp
+```
 
 ## Validate
 
