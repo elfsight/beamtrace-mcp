@@ -49,15 +49,18 @@ Reload Cursor → Customize → confirm Beamtrace loads → authenticate MCP.
 
 ## Release
 
-Pushing a `v*` tag (for example `v1.0.1`) runs [.github/workflows/publish-mcp.yml](.github/workflows/publish-mcp.yml). It logs in with HTTP domain auth, then:
+Pushing a `v*` tag (for example `v1.0.1`) runs [.github/workflows/publish-mcp.yml](.github/workflows/publish-mcp.yml). It has two jobs:
+
+1. `publish` logs in with HTTP domain auth, sets `.cursor-plugin/plugin.json` and `server.json` to the tag version (`v` prefix is stripped) and publishes to the MCP Registry. It has the registry key and read-only access to the repository.
+2. `bump-version` commits those two files to the default branch if they changed. It can push, but has no key. The tag itself stays on the original commit.
+
+To rehearse a release without publishing or pushing anything, run the workflow manually:
 
 ```bash
-node scripts/publish.mjs --target all --version "$GITHUB_REF_NAME" --yes
+gh workflow run publish-mcp.yml -f version=1.0.1
 ```
 
-That sets `.cursor-plugin/plugin.json` and `server.json` to the tag version (`v` prefix is stripped), publishes to the MCP Registry, then commits those files to the default branch if they changed. The tag itself stays on the original commit.
-
-Add repository secret `MCP_PRIVATE_KEY`: the 64-character hex private key used with `mcp-publisher login http` (not the PEM file).
+`publish` runs in the `mcp-registry` environment. Add its secret `MCP_PRIVATE_KEY`: the 64-character hex private key used with `mcp-publisher login http` (not the PEM file).
 
 ```bash
 git tag v1.0.1
