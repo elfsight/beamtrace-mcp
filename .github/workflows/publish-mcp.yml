@@ -1,18 +1,33 @@
 name: Publish to MCP Registry
 
+# A v* tag publishes. A manual run is a rehearsal: it goes through every step,
+# including registry login, but never publishes and never pushes.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to rehearse (x.y.z). Nothing is published or pushed.
+        required: true
+        type: string
 
 permissions: {}
 
+env:
+  RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
+
 jobs:
+  # Has the registry key, so it can only read the repository.
   publish:
     runs-on: ubuntu-latest
+    environment: mcp-registry
     permissions:
-      contents: write # version bump commit below
+      contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -31,22 +46,49 @@ jobs:
           tar -xzf "$archive" -C "$RUNNER_TEMP" mcp-publisher
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 
+      # mcp-publisher reads the key from MCP_PRIVATE_KEY; keep it out of the arguments.
       - name: Authenticate to MCP Registry
         env:
           MCP_PRIVATE_KEY: ${{ secrets.MCP_PRIVATE_KEY }}
-        run: mcp-publisher login http --domain beamtrace.com --private-key "$MCP_PRIVATE_KEY"
+        run: mcp-publisher login http --domain beamtrace.com
 
       - name: Publish
-        run: node scripts/publish.mjs --target all --version "$GITHUB_REF_NAME" --yes
+        if: github.event_name == 'push'
+        run: node scripts/publish.mjs --target all --version "$RELEASE_VERSION" --yes
+
+      - name: Rehearse publish
+        if: github.event_name != 'push'
+        run: |
+          node scripts/publish.mjs --target all --version "$RELEASE_VERSION" --files-only --yes
+          mcp-publisher validate
+
+  # Can push to the repository, so it never sees the registry key.
+  bump-version:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event_name == 'push' && github.event.repository.default_branch || github.ref }}
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
 
       - name: Commit version bump
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          PUSH_FLAGS: ${{ github.event_name != 'push' && '--dry-run' || '' }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/publish.mjs --target all --version "$RELEASE_VERSION" --files-only --yes
           git add .cursor-plugin/plugin.json server.json
           if git diff --cached --quiet; then
-            echo "Version files already match ${GITHUB_REF_NAME}"
+            echo "Version files already match ${RELEASE_VERSION}"
             exit 0
           fi
-          git commit -m "chore: set version to ${GITHUB_REF_NAME#v}"
-          git push origin "HEAD:${{ github.event.repository.default_branch }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: set version to ${RELEASE_VERSION#v}"
+          git push ${PUSH_FLAGS:+"$PUSH_FLAGS"} origin "HEAD:${DEFAULT_BRANCH}"

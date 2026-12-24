@@ -23,11 +23,12 @@ const TARGETS = [
 const BUMPS = ["patch", "minor", "major"];
 
 function usage() {
-  console.log(`Usage: node scripts/publish.mjs [--target cursor|mcp|all] [--bump patch|minor|major | --version x.y.z] [--yes]
+  console.log(`Usage: node scripts/publish.mjs [--target cursor|mcp|all] [--bump patch|minor|major | --version x.y.z] [--files-only] [--yes]
 
 Interactive by default. Cursor only bumps .cursor-plugin/plugin.json.
 MCP bumps server.json, validates, then runs mcp-publisher publish.
 --version sets both selected files to that version (optional v prefix).
+--files-only updates the version files without running mcp-publisher.
 `);
 }
 
@@ -134,6 +135,7 @@ async function main() {
       target: { type: "string" },
       bump: { type: "string" },
       version: { type: "string" },
+      "files-only": { type: "boolean", default: false },
       yes: { type: "boolean", default: false },
       help: { type: "boolean", default: false },
     },
@@ -145,6 +147,7 @@ async function main() {
     return;
   }
 
+  const filesOnly = values["files-only"];
   let target = resolveTarget(values.target);
   let bump = values.bump ?? null;
   let explicitVersion = values.version ?? null;
@@ -204,11 +207,13 @@ async function main() {
       });
     }
 
+    const publishes = !filesOnly && (target === "mcp" || target === "all");
+
     console.log("\nPlan:");
     for (const step of plan) {
       console.log(`  ${step.label}: ${step.from} → ${step.to}`);
     }
-    if (target === "mcp" || target === "all") {
+    if (publishes) {
       console.log("  then: validate + mcp-publisher validate + publish");
     } else {
       console.log("  then: validate only (no registry publish)");
@@ -236,10 +241,12 @@ async function main() {
 
     run("node", [path.join(repoRoot, "scripts", "validate-template.mjs")]);
 
-    if (target === "mcp" || target === "all") {
+    if (publishes) {
       run("mcp-publisher", ["validate"]);
       run("mcp-publisher", ["publish"]);
       console.log("MCP Registry publish finished.");
+    } else if (filesOnly) {
+      console.log("Version files updated. Nothing was published.");
     } else {
       console.log("Cursor version bumped. Submit the plugin repo when ready.");
     }
