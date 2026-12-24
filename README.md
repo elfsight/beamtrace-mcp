@@ -6,22 +6,25 @@ Also includes [`server.json`](./server.json) for the [MCP Registry](https://mode
 
 ## What's included
 
-- **MCP**: `https://beamtrace.com/api/mcp` (OAuth; organization's website is resolved automatically)
+- **MCP**: `https://beamtrace.com/api/mcp` (OAuth; works with every website in the account)
 - **Rule**: how to interpret metrics and phrase human reports
 
 ## Tools
 
 | Tool | Purpose |
 | --- | --- |
+| `list_websites` | Websites in the account and their ids |
 | `get_visibility` | Overall visibility score and insight |
 | `list_topics` | Topic rollups |
 | `list_prompts` | Prompt-level metrics and coverage gaps |
 | `list_competitors` | Visibility leaderboard |
 | `list_improvements` | Prioritized content improvements |
 
+Every tool except `list_websites` takes an optional `websiteId`. Without it, the tool reads the account's first website.
+
 ## Stdio catalog image
 
-The product MCP is remote (`https://beamtrace.com/api/mcp`). This repo also ships a stdio shim that lists the same five tools so a Docker image can start and answer introspection (`initialize` / `tools/list`). The shim does not call Beamtrace APIs.
+The product MCP is remote (`https://beamtrace.com/api/mcp`). This repo also ships a stdio shim that lists the same six tools so a Docker image can start and answer introspection (`initialize` / `tools/list`). The shim does not call Beamtrace APIs.
 
 ```bash
 docker build -t beamtrace-mcp .

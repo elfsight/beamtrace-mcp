@@ -1,7 +1,7 @@
 {
   "name": "beamtrace",
   "displayName": "Beamtrace",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Links Cursor to Beamtrace's MCP server. Your AI agent can cross-check your visibility score, explain a shift, and turn a content gap into a fix ready to paste into your website.",
   "author": {
     "name": "Elfsight",

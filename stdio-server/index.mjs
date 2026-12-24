@@ -8,7 +8,7 @@ const PROTOCOL_VERSION = "2025-03-26";
 
 const serverInfo = {
   name: "beamtrace",
-  version: "1.0.0",
+  version: "1.1.0",
   title: "Beamtrace",
   websiteUrl: "https://beamtrace.com"
 };

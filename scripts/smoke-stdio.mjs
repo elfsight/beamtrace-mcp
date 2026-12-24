@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const serverPath = path.join(repoRoot, "stdio-server", "index.mjs");
 const expectedTools = [
+  "list_websites",
   "get_visibility",
   "list_topics",
   "list_prompts",

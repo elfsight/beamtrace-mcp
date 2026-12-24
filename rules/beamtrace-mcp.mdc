@@ -6,7 +6,8 @@ alwaysApply: true
 beamtrace-mcp:
 
 - Beamtrace MCP is read-only. There are no write tools.
-- All tools use the authenticated organization's website automatically — do not ask for a URL or brand name unless the user volunteers one for comparison context.
+- An account can have several websites. list_websites returns them (id, hostname, brand name). Every other tool reads one website: pass websiteId from list_websites, or omit it to use the default website (isDefault, the account's first website).
+- When the user names a website, call list_websites and pass the websiteId whose hostname or brand name matches. When the account has more than one website and the user has not said which, ask them or report on each website separately — never mix data from different websites in one answer without labeling it. When the account has one website, omit websiteId and do not ask about it.
 - If a tool returns guidance that no website is available, explain that no website is set up in the user's Beamtrace account. Ask them to add one at https://beamtrace.com/setup, then retry after they confirm. Do not invent other Beamtrace URLs. Do not mention pricing, upgrades, trials, or promotional content.
 - When no website is set up, structured fields may be null and lists empty — treat the text guidance as authoritative; do not invent a metrics period, scores, or trends.
 - Metric periods use UTC calendar dates (YYYY-MM-DD). When previousPeriod is null, all deltas are null — do not invent trends.

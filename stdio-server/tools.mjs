@@ -8,6 +8,10 @@ const READ_ONLY = {
 const NO_WEBSITE =
   " When no website is set up for the account, returns setup guidance pointing to https://beamtrace.com/setup and an empty structured payload (null period/metrics or empty lists) — follow server instructions; do not invent dates or scores.";
 
+const WEBSITE_SCOPED =
+  " Reads one website: pass websiteId from list_websites, or omit it for the default website." +
+  NO_WEBSITE;
+
 const periodProperties = {
   from: { type: "string", description: "Inclusive start date (YYYY-MM-DD)." },
   to: { type: "string", description: "Inclusive end date (YYYY-MM-DD)." }
@@ -103,14 +107,72 @@ const emptyInput = {
   additionalProperties: false
 };
 
+const websiteInput = {
+  type: "object",
+  properties: {
+    websiteId: {
+      type: "string",
+      minLength: 1,
+      description:
+        "Website id from list_websites. Omit to use the default website (the account's first website). Pass it whenever the account has more than one website."
+    }
+  },
+  additionalProperties: false
+};
+
 export const TOOLS = [
+  {
+    name: "list_websites",
+    title: "List websites",
+    description:
+      "List the websites in the account (id, hostname, brand name), oldest first. Call this first when the user names a website or the account may have more than one, then pass the matching websiteId to the other tools. isDefault marks the website the other tools use when websiteId is omitted." +
+      NO_WEBSITE,
+    inputSchema: emptyInput,
+    outputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["websites"],
+      properties: {
+        websites: {
+          type: "array",
+          description: "Websites in the account, oldest first.",
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: ["websiteId", "url", "businessName", "isDefault"],
+            properties: {
+              websiteId: {
+                type: "string",
+                description:
+                  "Website id. Pass it as websiteId to other tools to read that website."
+              },
+              url: {
+                type: ["string", "null"],
+                description:
+                  "Hostname only (no scheme). Null while the website is still being set up."
+              },
+              businessName: {
+                type: ["string", "null"],
+                description: "Brand display name. Null while the website is still being set up."
+              },
+              isDefault: {
+                type: "boolean",
+                description: "True for the website other tools use when websiteId is omitted."
+              }
+            }
+          }
+        }
+      }
+    },
+    annotations: READ_ONLY
+  },
   {
     name: "get_visibility",
     title: "Get AI visibility score",
     description:
-      "Get overall AI visibility for the account website: visibility score (0–100), delta vs previousPeriod, and a short insight. Use this for a high-level snapshot before drilling into topics, prompts, or competitors." +
-      NO_WEBSITE,
-    inputSchema: emptyInput,
+      "Get overall AI visibility for a website: visibility score (0–100), delta vs previousPeriod, and a short insight. Use this for a high-level snapshot before drilling into topics, prompts, or competitors." +
+      WEBSITE_SCOPED,
+    inputSchema: websiteInput,
     outputSchema: {
       type: "object",
       additionalProperties: false,
@@ -147,9 +209,9 @@ export const TOOLS = [
     name: "list_topics",
     title: "List topics",
     description:
-      "List topic rollups for the account website with visibility score, share of voice, ranks, deltas, and per-topic competitors (ranks 1–10). List order is not importance order — sort yourself when ranking opportunities. promptCount is the topic's prompt total and may exceed how many rows list_prompts returns for that topic. Use `list_prompts` when you need per-prompt detail or coverage-gap counts." +
-      NO_WEBSITE,
-    inputSchema: emptyInput,
+      "List topic rollups for a website with visibility score, share of voice, ranks, deltas, and per-topic competitors (ranks 1–10). List order is not importance order — sort yourself when ranking opportunities. promptCount is the topic's prompt total and may exceed how many rows list_prompts returns for that topic. Use `list_prompts` when you need per-prompt detail or coverage-gap counts." +
+      WEBSITE_SCOPED,
+    inputSchema: websiteInput,
     outputSchema: {
       type: "object",
       additionalProperties: false,
@@ -207,9 +269,9 @@ export const TOOLS = [
     name: "list_prompts",
     title: "List prompts",
     description:
-      "List tracked prompts for the account website with visibility metrics, parent topicId, mentioned flag, and per-prompt competitors (ranks 1–10). Prefer after list_topics when you need specific query-level detail. Rows with mentioned false are coverage gaps. When naming a prompt's topic, match topicId to list_topics and use that topic's name exactly. Counts of gaps vs total must use the returned prompts array length (not list_topics[].promptCount)." +
-      NO_WEBSITE,
-    inputSchema: emptyInput,
+      "List tracked prompts for a website with visibility metrics, parent topicId, mentioned flag, and per-prompt competitors (ranks 1–10). Prefer after list_topics when you need specific query-level detail. Rows with mentioned false are coverage gaps. When naming a prompt's topic, match topicId to list_topics and use that topic's name exactly. Counts of gaps vs total must use the returned prompts array length (not list_topics[].promptCount)." +
+      WEBSITE_SCOPED,
+    inputSchema: websiteInput,
     outputSchema: {
       type: "object",
       additionalProperties: false,
@@ -269,9 +331,9 @@ export const TOOLS = [
     name: "list_competitors",
     title: "List competitor leaderboard",
     description:
-      "List the visibility leaderboard for the account website with share-of-voice metrics. Returns up to 8 rows including the owned website for comparison. If the owned website sits outside that window, it and the brand just ahead are appended — so list order is not always strict score order. Prefer visibilityRank (then share of voice) when comparing. Highlight `isKeyCompetitor` rivals when comparing." +
-      NO_WEBSITE,
-    inputSchema: emptyInput,
+      "List the visibility leaderboard for a website with share-of-voice metrics. Returns up to 8 rows including the owned website for comparison. If the owned website sits outside that window, it and the brand just ahead are appended — so list order is not always strict score order. Prefer visibilityRank (then share of voice) when comparing. Highlight `isKeyCompetitor` rivals when comparing." +
+      WEBSITE_SCOPED,
+    inputSchema: websiteInput,
     outputSchema: {
       type: "object",
       additionalProperties: false,
@@ -329,9 +391,9 @@ export const TOOLS = [
     name: "list_improvements",
     title: "List content improvements",
     description:
-      "List content improvements for the account website, already ordered by product priority. Includes open and completed items (status: todo, help_requested, review, done) with impact and effort. Prefer open items unless the user asks for completed work. An empty list means no improvements are available yet (or metrics/actions are still being collected). When the user asks what to improve, lead with these product recommendations before any extra strategy. When writing for humans, spell out enum labels (e.g. very_high → 'very high', help_requested → 'help requested')." +
-      NO_WEBSITE,
-    inputSchema: emptyInput,
+      "List content improvements for a website, already ordered by product priority. Includes open and completed items (status: todo, help_requested, review, done) with impact and effort. Prefer open items unless the user asks for completed work. An empty list means no improvements are available yet (or metrics/actions are still being collected). When the user asks what to improve, lead with these product recommendations before any extra strategy. When writing for humans, spell out enum labels (e.g. very_high → 'very high', help_requested → 'help requested')." +
+      WEBSITE_SCOPED,
+    inputSchema: websiteInput,
     outputSchema: {
       type: "object",
       additionalProperties: false,
